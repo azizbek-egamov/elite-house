@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Shartnomalar va To'lovlar Statistikasi{% endblock %}
+
+{% block item %} {# Changed from block content to block item #}
+<div class="container-fluid mt-4">
+    <h2 class="mb-4">Shartnomalar va To'lovlar Statistikasi</h2>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            Filtrlar
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{% url 'bi_contracts_payments' %}">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="start_date" class="form-label">Boshlanish sanasi:</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" value="{{ start_date }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="end_date" class="form-label">Tugash sanasi:</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date" value="{{ end_date }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="city" class="form-label">Shahar:</label>
+                        <select class="form-select" id="city" name="city">
+                            <option value="">Barcha shaharlar</option>
+                            {% for city in all_cities %}
+                                <option value="{{ city.id }}" {% if city.id == selected_city_id %}selected{% endif %}>{{ city.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="building" class="form-label">Bino:</label>
+                        <select class="form-select" id="building" name="building">
+                            <option value="">Barcha binolar</option>
+                            {% for building in all_buildings %}
+                                <option value="{{ building.id }}" {% if building.id == selected_building_id %}selected{% endif %}>{{ building.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="status" class="form-label">Shartnoma holati:</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="">Barcha holatlar</option>
+                            {% for status_value, status_label in all_contract_statuses %}
+                                <option value="{{ status_value }}" {% if status_value == selected_contract_status %}selected{% endif %}>{{ status_label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">Filtrlash</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    Kunlik shartnoma tuzish
+                </div>
+                <div class="card-body">
+                    <div id="dailyContractsChart" style="width: 100%; height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    Shartnomalar holati bo'yicha
+                </div>
+                <div class="card-body">
+                    <div id="contractsByStatusChart" style="width: 100%; height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    Vaqt o'tishi bilan umumiy daromad
+                </div>
+                <div class="card-body">
+                    <div id="revenueOverTimeChart" style="width: 100%; height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    Shaharlar bo'yicha daromad
+                </div>
+                <div class="card-body">
+                    <div id="revenueByCityChart" style="width: 100%; height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    Binolar bo'yicha daromad
+                </div>
+                <div class="card-body">
+                    <div id="revenueByBuildingChart" style="width: 100%; height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    Qarzdorlik holati
+                </div>
+                <div class="card-body">
+                    <div id="debtStatusChart" style="width: 100%; height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-12 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    Binolar bo'yicha sotilgan uylar (batafsil)
+                </div>
+                <div class="card-body">
+                    <div id="homesSoldByBuildingChart" style="width: 100%; height: 400px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+    // Chart 1: Daily Contract Creation
+    var dailyContractsChart = echarts.init(document.getElementById('dailyContractsChart'));
+    var dailyContractDates = {{ daily_contract_dates|safe }};
+    var dailyContractCounts = {{ daily_contract_counts|safe }};
+    dailyContractsChart.setOption({
+        title: { text: 'Kunlik shartnoma tuzish' },
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: dailyContractDates },
+        yAxis: { type: 'value' },
+        series: [{ name: 'Shartnomalar', type: 'line', data: dailyContractCounts }]
+    });
+
+    // Chart 2: Contracts by Status (Pie Chart)
+    var contractsByStatusChart = echarts.init(document.getElementById('contractsByStatusChart'));
+    var statusPieData = {{ status_pie_data|safe }};
+    contractsByStatusChart.setOption({
+        title: { text: 'Shartnomalar holati bo\'yicha', left: 'center' },
+        tooltip: { trigger: 'item', formatter: '{a} <br/>{b} : {c} ({d}%)' },
+        legend: { orient: 'vertical', left: 'left', data: statusPieData.map(item => item.name) },
+        series: [{
+            name: 'Shartnomalar',
+            type: 'pie',
+            radius: '55%',
+            center: ['50%', '60%'],
+            data: statusPieData,
+            emphasis: { itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.5)' } }
+        }]
+    });
+
+    // Chart 3: Total Revenue Over Time (Line Chart)
+    var revenueOverTimeChart = echarts.init(document.getElementById('revenueOverTimeChart'));
+    var revenueDates = {{ revenue_dates|safe }};
+    var revenueAmounts = {{ revenue_amounts|safe }};
+    revenueOverTimeChart.setOption({
+        title: { text: 'Vaqt o\'tishi bilan umumiy daromad' },
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: revenueDates },
+        yAxis: { type: 'value', axisLabel: { formatter: '{value} UZS' } },
+        series: [{ name: 'Daromad', type: 'line', data: revenueAmounts }]
+    });
+
+    // Chart 4: Revenue by City (Bar Chart)
+    var revenueByCityChart = echarts.init(document.getElementById('revenueByCityChart'));
+    var cityNames = {{ city_names|safe }};
+    var cityRevenues = {{ city_revenues|safe }};
+    revenueByCityChart.setOption({
+        title: { text: 'Shaharlar bo\'yicha daromad' },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: '{b} <br/>{a}: {c} UZS' },
+        xAxis: { type: 'category', data: cityNames, axisLabel: { rotate: 45, interval: 0 } },
+        yAxis: { type: 'value', axisLabel: { formatter: '{value} UZS' } },
+        series: [{ name: 'Daromad', type: 'bar', data: cityRevenues }]
+    });
+
+    // Chart 5: Revenue by Building (Bar Chart)
+    var revenueByBuildingChart = echarts.init(document.getElementById('revenueByBuildingChart'));
+    var buildingNames = {{ building_names|safe }};
+    var buildingRevenues = {{ building_revenues|safe }};
+    revenueByBuildingChart.setOption({
+        title: { text: 'Binolar bo\'yicha daromad' },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: '{b} <br/>{a}: {c} UZS' },
+        xAxis: { type: 'category', data: buildingNames, axisLabel: { rotate: 45, interval: 0 } },
+        yAxis: { type: 'value', axisLabel: { formatter: '{value} UZS' } },
+        series: [{ name: 'Daromad', type: 'bar', data: buildingRevenues }]
+    });
+
+    // Chart 6: Debt Status Distribution (Pie Chart)
+    var debtStatusChart = echarts.init(document.getElementById('debtStatusChart'));
+    var debtPieData = {{ debt_pie_data|safe }};
+    debtStatusChart.setOption({
+        title: { text: 'Qarzdorlik holati', left: 'center' },
+        tooltip: { trigger: 'item', formatter: '{a} <br/>{b} : {c} ({d}%)' },
+        legend: { orient: 'vertical', left: 'left', data: debtPieData.map(item => item.name) },
+        series: [{
+            name: 'Qarzdorlik',
+            type: 'pie',
+            radius: '55%',
+            center: ['50%', '60%'],
+            data: debtPieData,
+            emphasis: { itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.5)' } }
+        }]
+    });
+
+    // New Chart: Homes Sold by Building (detailed)
+    var homesSoldByBuildingChart = echarts.init(document.getElementById('homesSoldByBuildingChart'));
+    var buildingHomesNamesDetailed = {{ building_homes_names_detailed|safe }};
+    var buildingHomesSoldCountsDetailed = {{ building_homes_sold_counts_detailed|safe }};
+    var buildingHomesTotalCountsDetailed = {{ building_homes_total_counts_detailed|safe }};
+    var buildingHomesUnsoldCountsDetailed = {{ building_homes_unsold_counts_detailed|safe }};
+    var buildingHomesPercentagesDetailed = {{ building_homes_percentages_detailed|safe }};
+
+    homesSoldByBuildingChart.setOption({
+        title: { text: 'Binolar bo\'yicha sotilgan uylar' },
+        tooltip: {
+            trigger: 'axis',
+            axisPointer: { type: 'shadow' },
+            formatter: function (params) {
+                let tooltip = params[0].name + '<br/>';
+                params.forEach(function (item) {
+                    if (item.seriesName === 'Sotilgan') {
+                        tooltip += item.seriesName + ': ' + item.value + '<br/>';
+                    } else if (item.seriesName === 'Sotilmagan') {
+                        tooltip += item.seriesName + ': ' + item.value + '<br/>';
+                    } else if (item.seriesName === 'Jami') {
+                        tooltip += item.seriesName + ': ' + item.value + '<br/>';
+                    } else if (item.seriesName === 'Foiz') {
+                        tooltip += item.seriesName + ': ' + item.value + '%<br/>';
+                    }
+                });
+                return tooltip;
+            }
+        },
+        legend: { data: ['Sotilgan', 'Sotilmagan', 'Jami', 'Foiz'] },
+        xAxis: { type: 'category', data: buildingHomesNamesDetailed, axisLabel: { rotate: 45, interval: 0 } },
+        yAxis: [
+            { type: 'value', name: 'Uy soni', min: 0 },
+            { type: 'value', name: 'Foiz', min: 0, max: 100, axisLabel: { formatter: '{value}%' } }
+        ],
+        series: [
+            { name: 'Sotilgan', type: 'bar', stack: 'total', data: buildingHomesSoldCountsDetailed },
+            { name: 'Sotilmagan', type: 'bar', stack: 'total', data: buildingHomesUnsoldCountsDetailed },
+            { name: 'Jami', type: 'bar', data: buildingHomesTotalCountsDetailed, itemStyle: { opacity: 0 }, tooltip: { show: false } }, // Hidden bar for total
+            { name: 'Foiz', type: 'line', yAxisIndex: 1, data: buildingHomesPercentagesDetailed, smooth: true, symbol: 'none', lineStyle: { width: 2, type: 'dashed' } }
+        ]
+    });
+
+    // Handle chart resizing
+    window.addEventListener('resize', function() {
+        dailyContractsChart.resize();
+        contractsByStatusChart.resize();
+        revenueOverTimeChart.resize();
+        revenueByCityChart.resize();
+        revenueByBuildingChart.resize();
+        debtStatusChart.resize();
+        homesSoldByBuildingChart.resize();
+    });
+</script>
+{% endblock %}

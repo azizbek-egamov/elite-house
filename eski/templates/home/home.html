@@ -1,0 +1,523 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Uylar ro'yxati - Ardent Soft{% endblock title %}
+
+{% block item %}
+<div class="app-container">
+    <!-- App hero header starts -->
+    <div class="app-hero-header d-flex align-items-center">
+        <!-- Breadcrumb starts -->
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <i class="ri-home-8-line lh-1 pe-3 me-3 border-end"></i>
+                <a href="/">Asosiy</a>
+            </li>
+            <li class="breadcrumb-item text-primary" aria-current="page">
+                Uylar ro'yxati
+            </li>
+        </ol>
+        <!-- Breadcrumb ends -->
+    </div>
+    <!-- App Hero header ends -->
+
+    <!-- App body starts -->
+    <div class="app-body">
+        {% include 'messages.html' %}
+        
+        <!-- Stats cards row -->
+        <div class="row g-3 mb-3">
+            <div class="col-xl-3 col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3">
+                            <i class="ri-home-4-line text-primary fs-4"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1 text-muted">Jami uylar</h6>
+                            <h4 class="mb-0">{{ total_homes|default:"0" }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-circle bg-success bg-opacity-10 p-3 me-3">
+                            <i class="ri-checkbox-circle-line text-success fs-4"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1 text-muted">Bo'sh uylar</h6>
+                            <h4 class="mb-0">{{ available_homes|default:"0" }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-circle bg-danger bg-opacity-10 p-3 me-3">
+                            <i class="ri-close-circle-line text-danger fs-4"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1 text-muted">Band uylar</h6>
+                            <h4 class="mb-0">{{ occupied_homes|default:"0" }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-circle bg-warning bg-opacity-10 p-3 me-3">
+                            <i class="ri-building-line text-warning fs-4"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1 text-muted">Binolar</h6>
+                            <h4 class="mb-0">{{ buildings_count|default:"0" }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main content row -->
+        <div class="row gx-3">
+            <div class="col-sm-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white d-flex align-items-center justify-content-between py-3">
+                        <h5 class="card-title mb-0 d-flex align-items-center">
+                            <i class="ri-home-4-line me-2 text-primary"></i>
+                            Uylar ro'yxati
+                        </h5>
+
+                        <div class="d-flex gap-2">
+                            <!-- Search input -->
+                            <div class="position-relative me-2">
+                                <input type="text" id="searchInput" class="form-control" placeholder="Qidirish...">
+                                <i class="ri-search-line position-absolute top-50 end-0 translate-middle-y me-2 text-muted"></i>
+                            </div>
+                            
+                            <!-- Filter button -->
+                            <button class="btn btn-outline-primary d-flex align-items-center" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" aria-controls="offcanvasRight">
+                                <i class="ri-filter-3-line me-1"></i> Filter
+                            </button>
+                            
+                            <!-- Download button -->
+                            <a href="/home/download/{{params}}" class="btn btn-outline-primary d-flex align-items-center">
+                                <i class="ri-download-2-line me-1"></i> Yuklab olish
+                            </a>
+                            
+                            {% if request.user.username == "ceoadmin" or request.user.username == "devadmin" %}
+                            <!-- Upload data button -->
+                            <a href="/home/upload/" class="btn btn-outline-primary d-flex align-items-center">
+                                <i class="ri-upload-2-line me-1"></i> Ma'lumotlarni yuklash
+                            </a>
+                            
+                            <!-- Add home button -->
+                            <a href="{% url 'home-create' %}" class="btn btn-primary d-flex align-items-center">
+                                <i class="ri-add-line me-1"></i> Uy qo'shish
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="card-body p-0">
+                        <!-- View toggle buttons -->
+                        <div class="bg-light p-3 border-bottom d-flex justify-content-between align-items-center">
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-primary active" id="tableViewBtn">
+                                    <i class="ri-table-line me-1"></i> Jadval ko'rinish
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="cardViewBtn">
+                                    <i class="ri-layout-grid-line me-1"></i> Karta ko'rinish
+                                </button>
+                            </div>
+                            
+                            <div class="text-muted small">
+                                Jami: <span class="fw-bold">{{ home|length }}</span> ta uy
+                            </div>
+                        </div>
+
+                        <!-- Table view -->
+                        <div id="tableView" class="table-responsive">
+                            <table id="homesTable" class="table table-hover align-middle mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="ps-3">ID</th>
+                                        <th>Uy raqami</th>
+                                        <th>Shahar</th>
+                                        <th>Bino</th>
+                                        <th>Padez</th>
+                                        <th>Qavat</th>
+                                        <th>Maydoni</th>
+                                        <th>Xonalar</th>
+                                        <th>Narxi (kv/m)</th>
+                                        <th>Sana</th>
+                                        <th>Holati</th>
+                                        {% if request.user.username == "ceoadmin" or request.user.username == "devadmin" %}
+                                        <th class="text-end pe-3">Harakat</th>
+                                        {% endif %}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for i in home %}
+                                    <tr>
+                                        <td class="ps-3">#{{i.pk}}</td>
+                                        <td>
+                                            <span class="fw-medium">{{i.home.home_number}}</span>
+                                        </td>
+                                        <td>{{i.building.city.name}}</td>
+                                        <td>{{i.building.name}}</td>
+                                        <td>{{i.home.padez_number}}</td>
+                                        <td>{{i.home.home_floor}}</td>
+                                        <td>{{i.home.field}} m²</td>
+                                        <td>{{i.home.xona}}</td>
+                                        <td>{{i.home.price}}</td>
+                                        <td>{{i.created|date:"d.m.Y"}}</td>
+                                        <td>
+                                            {% if i.home.busy %}
+                                            <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1">
+                                                <i class="ri-close-circle-line me-1"></i>Bo'sh emas
+                                            </span>
+                                            {% else %}
+                                            <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">
+                                                <i class="ri-checkbox-circle-line me-1"></i>Bo'sh
+                                            </span>
+                                            {% endif %}
+                                        </td>
+                                        {% if request.user.username == "ceoadmin" or request.user.username == "devadmin" %}
+                                        <td class="text-end pe-3">
+                                            <div class="d-inline-flex gap-1">
+                                                <a href="/home/edit/{{i.pk}}" class="btn btn-sm btn-outline-primary" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Tahrirlash">
+                                                    <i class="ri-edit-line"></i>
+                                                </a>
+                                                <button class="btn btn-sm btn-outline-danger delete-btn" data-bs-toggle="modal" data-bs-target="#delRow" data-id="{{ i.pk }}">
+                                                    <i class="ri-delete-bin-line"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                        {% endif %}
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Card view -->
+                        <div id="cardView" class="p-3" style="display: none;">
+                            <div class="row g-3">
+                                {% for i in home %}
+                                <div class="col-xl-3 col-lg-4 col-md-6 home-card">
+                                    <div class="card h-100 border {% if i.home.busy %}border-danger{% else %}border-success{% endif %} shadow-sm">
+                                        <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-2">
+                                            <span class="badge {% if i.home.busy %}bg-danger{% else %}bg-success{% endif %} rounded-pill">
+                                                {% if i.home.busy %}Band{% else %}Bo'sh{% endif %}
+                                            </span>
+                                            <span class="text-muted small">ID: #{{i.pk}}</span>
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title mb-3">{{i.home.home_number}}</h5>
+                                            <div class="d-flex flex-column gap-2">
+                                                <div class="d-flex justify-content-between">
+                                                    <span class="text-muted">Bino:</span>
+                                                    <span class="fw-medium">{{i.building.name}}</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between">
+                                                    <span class="text-muted">Shahar:</span>
+                                                    <span>{{i.building.city.name}}</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between">
+                                                    <span class="text-muted">Padez:</span>
+                                                    <span>{{i.home.padez_number}}</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between">
+                                                    <span class="text-muted">Qavat:</span>
+                                                    <span>{{i.home.home_floor}}</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between">
+                                                    <span class="text-muted">Maydoni:</span>
+                                                    <span>{{i.home.field}} m²</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between">
+                                                    <span class="text-muted">Xonalar:</span>
+                                                    <span>{{i.home.xona}}</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between">
+                                                    <span class="text-muted">Narxi:</span>
+                                                    <span class="fw-medium">{{i.home.price}}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% if request.user.username == "ceoadmin" or request.user.username == "devadmin" %}
+                                        <div class="card-footer bg-transparent d-flex justify-content-end gap-2 py-2">
+                                            <a href="/home/edit/{{i.pk}}" class="btn btn-sm btn-outline-primary">
+                                                <i class="ri-edit-line me-1"></i> Tahrirlash
+                                            </a>
+                                            <button class="btn btn-sm btn-outline-danger delete-btn" data-bs-toggle="modal" data-bs-target="#delRow" data-id="{{ i.pk }}">
+                                                <i class="ri-delete-bin-line me-1"></i> O'chirish
+                                            </button>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Delete Row -->
+        <div class="modal fade" id="delRow" tabindex="-1" aria-labelledby="delRowLabel" aria-hidden="true">
+            <div class="modal-dialog modal-sm modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="delRowLabel">
+                            <i class="ri-error-warning-line text-danger me-2"></i> O'chirish
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-0">Ma'lumotni o'chirishga ishonchingiz komilmi?</p>
+                    </div>
+                    <div class="modal-footer border-top-0">
+                        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Yo'q</button>
+                        <button class="btn btn-danger confirm-delete" data-bs-dismiss="modal">
+                            <i class="ri-delete-bin-line me-1"></i> Ha, o'chirish
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Offcanvas -->
+        <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasRight" aria-labelledby="offcanvasRightLabel">
+            <div class="offcanvas-header border-bottom">
+                <h5 class="offcanvas-title" id="offcanvasRightLabel">
+                    <i class="ri-filter-3-line me-2"></i> Filterlash
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <form id="filterForm" method="GET">
+                <div class="offcanvas-body">
+                    <div class="mb-4">
+                        <label for="companyFilter" class="form-label fw-medium">Kompaniya bo'yicha</label>
+                        <select class="form-select" id="companyFilter" name="company">
+                            <option value="" selected>Barcha kompaniyalar</option>
+                            {% for i in company %}
+                                <option value="{{i.pk}}" {% if request.GET.company == i.pk|stringformat:"s" %}selected{% endif %}>
+                                    {{ i.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="cityFilter" class="form-label fw-medium">Shahar bo'yicha</label>
+                        <select class="form-select" id="cityFilter" name="city">
+                            <option value="" selected>Barcha shaharlar</option>
+                            {% for i in city %}
+                                <option value="{{i.pk}}" {% if request.GET.city == i.pk|stringformat:"s" %}selected{% endif %}>
+                                    {{ i.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="buildingFilter" class="form-label fw-medium">Bino bo'yicha</label>
+                        <select class="form-select" id="buildingFilter" name="building">
+                            <option value="" selected>Barcha binolar</option>
+                            {% for i in building %}
+                                <option value="{{i.pk}}" {% if request.GET.building == i.pk|stringformat:"s" %}selected{% endif %}>
+                                    {{ i.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="statusFilter" class="form-label fw-medium">Holati bo'yicha</label>
+                        <select class="form-select" id="statusFilter" name="status">
+                            <option value="" selected>Barcha holatlar</option>
+                            <option value="available" {% if request.GET.status == "available" %}selected{% endif %}>Bo'sh</option>
+                            <option value="occupied" {% if request.GET.status == "occupied" %}selected{% endif %}>Band</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">Xonalar soni</label>
+                        <div class="d-flex gap-2">
+                            <div class="flex-grow-1">
+                                <input type="number" class="form-control" name="min_rooms" placeholder="Min" value="{{ request.GET.min_rooms }}">
+                            </div>
+                            <div class="flex-grow-1">
+                                <input type="number" class="form-control" name="max_rooms" placeholder="Max" value="{{ request.GET.max_rooms }}">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">Maydon (m²)</label>
+                        <div class="d-flex gap-2">
+                            <div class="flex-grow-1">
+                                <input type="number" class="form-control" name="min_area" placeholder="Min" value="{{ request.GET.min_area }}">
+                            </div>
+                            <div class="flex-grow-1">
+                                <input type="number" class="form-control" name="max_area" placeholder="Max" value="{{ request.GET.max_area }}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="offcanvas-footer border-top p-3">
+                    <div class="d-flex gap-2">
+                        <button type="reset" class="btn btn-outline-secondary flex-grow-1">
+                            <i class="ri-refresh-line me-1"></i> Tozalash
+                        </button>
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="ri-filter-3-line me-1"></i> Filterlash
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- App body ends -->
+</div>
+
+<script>
+    // Delete functionality
+    document.addEventListener("DOMContentLoaded", function () {
+        let homeId; // ID of the home to be deleted
+
+        // Listen to all delete buttons
+        document.querySelectorAll(".delete-btn").forEach(button => {
+            button.addEventListener("click", function () {
+                homeId = this.getAttribute("data-id");
+            });
+        });
+
+        // Handle confirmation in modal
+        document.querySelector(".confirm-delete").addEventListener("click", function () {
+            if (homeId) {
+                // AJAX request to delete
+                fetch(`/home/delete/${homeId}/`, {
+                    method: 'GET',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => {
+                    if (response.ok) {
+                        // Remove the row/card from the DOM
+                        document.querySelectorAll(`[data-id="${homeId}"]`).forEach(el => {
+                            const row = el.closest("tr");
+                            const card = el.closest(".home-card");
+                            if (row) row.remove();
+                            if (card) card.remove();
+                        });
+                        
+                        // Show success message
+                        const alertHtml = `
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                <i class="ri-checkbox-circle-line me-2"></i> Uy muvaffaqiyatli o'chirildi
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        `;
+                        document.querySelector('.app-body').insertAdjacentHTML('afterbegin', alertHtml);
+                    } else {
+                        // Show error message
+                        const alertHtml = `
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <i class="ri-error-warning-line me-2"></i> O'chirishda xatolik yuz berdi
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        `;
+                        document.querySelector('.app-body').insertAdjacentHTML('afterbegin', alertHtml);
+                    }
+                })
+                .catch(error => {
+                    console.error("O'chirishda xatolik:", error);
+                });
+            }
+        });
+        
+        // View toggle functionality
+        const tableViewBtn = document.getElementById('tableViewBtn');
+        const cardViewBtn = document.getElementById('cardViewBtn');
+        const tableView = document.getElementById('tableView');
+        const cardView = document.getElementById('cardView');
+        
+        tableViewBtn.addEventListener('click', function() {
+            tableView.style.display = 'block';
+            cardView.style.display = 'none';
+            tableViewBtn.classList.add('active');
+            cardViewBtn.classList.remove('active');
+            localStorage.setItem('homeViewPreference', 'table');
+        });
+        
+        cardViewBtn.addEventListener('click', function() {
+            tableView.style.display = 'none';
+            cardView.style.display = 'block';
+            cardViewBtn.classList.add('active');
+            tableViewBtn.classList.remove('active');
+            localStorage.setItem('homeViewPreference', 'card');
+        });
+        
+        // Load user preference if exists
+        const viewPreference = localStorage.getItem('homeViewPreference');
+        if (viewPreference === 'card') {
+            cardViewBtn.click();
+        }
+        
+        // Search functionality
+        const searchInput = document.getElementById('searchInput');
+        searchInput.addEventListener('keyup', function() {
+            const searchTerm = this.value.toLowerCase();
+            
+            // Search in table view
+            const tableRows = document.querySelectorAll('#homesTable tbody tr');
+            tableRows.forEach(row => {
+                let found = false;
+                row.querySelectorAll('td').forEach(cell => {
+                    if (cell.textContent.toLowerCase().includes(searchTerm)) {
+                        found = true;
+                    }
+                });
+                row.style.display = found ? '' : 'none';
+            });
+            
+            // Search in card view
+            const cards = document.querySelectorAll('.home-card');
+            cards.forEach(card => {
+                let found = false;
+                card.querySelectorAll('.card-body div').forEach(div => {
+                    if (div.textContent.toLowerCase().includes(searchTerm)) {
+                        found = true;
+                    }
+                });
+                card.style.display = found ? '' : 'none';
+            });
+        });
+        
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+        
+        // Reset form button
+        const resetBtn = document.querySelector('button[type="reset"]');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', function() {
+                setTimeout(() => {
+                    window.location.href = window.location.pathname;
+                }, 100);
+            });
+        }
+    });
+</script>
+{% endblock item %}

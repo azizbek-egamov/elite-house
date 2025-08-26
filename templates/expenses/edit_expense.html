@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Chiqimni tahrirlash - Ardent Soft{% endblock title %}
+{% block item %}
+<div class="app-container">
+  <div class="app-hero-header d-flex align-items-center">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <i class="ri-home-8-line"></i>
+        <a href="/">Asosiy</a>
+      </li>
+      <li class="breadcrumb-item">
+        <a href="{% url 'expenses' %}">Chiqimlar</a>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">
+        Chiqimni tahrirlash
+      </li>
+    </ol>
+  </div>
+
+  <div class="app-body">
+    <div class="card" style="border-radius: 12px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.04);">
+      <div class="card-body">
+        <h5 class="card-title mb-4">
+          <i class="ri-edit-line me-2"></i>
+          Chiqimni tahrirlash
+        </h5>
+
+        <form method="post" class="needs-validation" novalidate>
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Summa <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input type="text" class="form-control" name="amount" value="{{ expense.amount }}" required inputmode="numeric" pattern="[0-9 ]*">
+                <span class="input-group-text">so'm</span>
+              </div>
+              <div class="invalid-feedback">
+                Summani kiriting
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">To'lov turi <span class="text-danger">*</span></label>
+              <select class="form-select" name="payment_type" required>
+                {% for type_value, type_label in payment_types %}
+                <option value="{{ type_value }}" {% if selected_payment == type_value %}selected{% endif %}>
+                  {{ type_label }}
+                </option>
+                {% endfor %}
+              </select>
+              <div class="invalid-feedback">
+                To'lov turini tanlang
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">Chiqim turi <span class="text-danger">*</span></label>
+              <select class="form-select" name="expense_type" required>
+                <option value="">Chiqim turini tanlang</option>
+                {% for type in expense_types %}
+                <option value="{{ type.id }}" {% if selected_type == type.id %}selected{% endif %}>
+                  {{ type.name }}
+                </option>
+                {% endfor %}
+              </select>
+              <div class="invalid-feedback">
+                Chiqim turini tanlang
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">Bino</label>
+              <select class="form-select" name="building">
+                <option value="">Binoni tanlang</option>
+                {% for building in buildings %}
+                <option value="{{ building.id }}" {% if selected_building == building.id %}selected{% endif %}>
+                  {{ building.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-12">
+              <label class="form-label">Izoh</label>
+              <textarea class="form-control" name="description" rows="3" placeholder="Chiqim haqida qo'shimcha ma'lumot...">{{ expense.description }}</textarea>
+            </div>
+
+            <div class="col-12">
+              <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                  <i class="ri-save-line me-2"></i>
+                  Saqlash
+                </button>
+                <a href="{% url 'expenses' %}" class="btn btn-secondary">
+                  <i class="ri-arrow-left-line me-2"></i>
+                  Orqaga
+                </a>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Form validatsiyasi
+(function () {
+  'use strict'
+  var forms = document.querySelectorAll('.needs-validation')
+  Array.prototype.slice.call(forms).forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      // Remove spaces from amount before submit
+      var amountInput = document.querySelector('input[name="amount"]');
+      if (amountInput) {
+        amountInput.value = amountInput.value.replace(/\s/g, '');
+      }
+      if (!form.checkValidity()) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+      form.classList.add('was-validated')
+    }, false)
+  })
+})()
+
+// --- LIVE FORMATTING FOR SUMMA INPUT ---
+function liveFormatSumInput(input) {
+  input.addEventListener('input', function(e) {
+    let cursor = this.selectionStart;
+    let oldLength = this.value.length;
+    let value = this.value.replace(/[^0-9]/g, '');
+    if (value.length > 1 && value.startsWith('0')) value = value.replace(/^0+/, '');
+    if (value) {
+      let formatted = value.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      this.value = formatted;
+      let newLength = this.value.length;
+      cursor += newLength - oldLength;
+      if (cursor < 0) cursor = 0;
+      this.setSelectionRange(cursor, cursor);
+    } else {
+      this.value = '';
+    }
+  });
+  input.addEventListener('blur', function() {
+    let value = this.value.replace(/[^0-9]/g, '');
+    if (value) {
+      this.value = value.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+  });
+}
+document.addEventListener('DOMContentLoaded', function() {
+  var amountInput = document.querySelector('input[name="amount"]');
+  if (amountInput) {
+    liveFormatSumInput(amountInput);
+    if (amountInput.value) amountInput.value = amountInput.value.replace(/[^0-9]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  }
+});
+</script>
+{% endblock item %} 

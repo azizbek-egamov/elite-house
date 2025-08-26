@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Bino qo'shish - Ardent Soft{% endblock title %}
+{% block item %}
+<div class="app-container">
+  <!-- App hero header starts -->
+  <div class="app-hero-header d-flex align-items-center">
+    <!-- Breadcrumb starts -->
+    <ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item">
+        <i class="ri-home-8-line lh-1 pe-3 me-3 border-end"></i>
+        <a href="/">Asosiy</a>
+      </li>
+      <li class="breadcrumb-item">
+        <a href="/building">Binolar ro'yxati</a>
+      </li>
+      <li class="breadcrumb-item text-primary" aria-current="page">
+        Bino qo'shish
+      </li>
+    </ol>
+    <!-- Breadcrumb ends -->
+  </div>
+  <!-- App Hero header ends -->
+
+  <!-- App body starts -->
+  <div class="app-body">
+    <!-- Row starts -->
+    <div class="row gx-3">
+      <div class="col-xl-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-transparent border-0 p-3">
+            <h5 class="card-title mb-0">
+              <i class="ri-building-line me-1 text-primary"></i> Yangi bino qo'shish
+            </h5>
+          </div>
+          
+          <form method="POST" id="buildingForm">
+            {% csrf_token %}
+
+            <div class="card-body">
+              <div class="row g-3">
+                <!-- Basic Information Section -->
+                <div class="col-12">
+                  <div class="card border bg-light">
+                    <div class="card-header bg-light">
+                      <h6 class="mb-0">
+                        <i class="ri-information-line me-1"></i> Asosiy ma'lumotlar
+                      </h6>
+                    </div>
+                    <div class="card-body">
+                      <div class="row g-3">
+                        <div class="col-lg-3">
+                          <div class="mb-0">
+                            <label class="form-label" for="buildingCode">
+                              Bino shifri <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                              <span class="input-group-text">
+                                <i class="ri-hashtag"></i>
+                              </span>
+                              <input type="text" class="form-control" id="buildingCode" name="building_code" 
+                                placeholder="01" maxlength="8" required />
+                              <span class="input-group-text">shifr</span>
+                            </div>
+                            <div class="form-text text-muted">
+                              <i class="ri-information-line me-1"></i>
+                              Faqat 8 xonali belgilar (A-Z, 0-9, !, @, ...)
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div class="col-lg-4">
+                          <div class="mb-0">
+                            <label class="form-label" for="citySelect">
+                              Shahar <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                              <span class="input-group-text">
+                                <i class="ri-map-pin-line"></i>
+                              </span>
+                              <select class="form-select" id="citySelect" name="city_sel" required>
+                                <option value="" disabled selected>Shaharni tanlang</option>
+                                {% for i in city %}
+                                <option value="{{i.pk}}">{{i.name}}</option>
+                                {% endfor %}
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div class="col-lg-5">
+                          <div class="mb-0">
+                            <label class="form-label" for="buildingName">
+                              Bino nomi <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                              <span class="input-group-text">
+                                <i class="ri-building-line"></i>
+                              </span>
+                              <input type="text" class="form-control" id="buildingName" name="building" 
+                                placeholder="Bino nomini kiriting" required />
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div class="col-12">
+                          <div class="mb-0">
+                            <label class="form-label" for="buildingLocation">
+                              Bino joylashuvi <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                              <span class="input-group-text">
+                                <i class="ri-map-2-line"></i>
+                              </span>
+                              <textarea class="form-control" id="buildingLocation" name="building_location" 
+                                rows="2" placeholder="Bino joylashuvini to'liq kiriting" required></textarea>
+                            </div>
+                            <div class="form-text text-muted">
+                              <i class="ri-information-line me-1"></i>
+                              Masalan: Chilonzor tumani, 12-kvartal, 25-uy
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Building Structure Section -->
+                <div class="col-12">
+                  <div class="card border">
+                    <div class="card-header bg-light">
+                      <h6 class="mb-0">
+                        <i class="ri-layout-line me-1"></i> Bino tuzilishi
+                      </h6>
+                    </div>
+                    <div class="card-body">
+                      <div class="row g-3">
+                        <div class="col-lg-4">
+                          <div class="mb-0">
+                            <label class="form-label" for="floorCount">
+                              Bino qavati soni <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                              <span class="input-group-text">
+                                <i class="ri-stack-line"></i>
+                              </span>
+                              <input type="number" class="form-control" id="floorCount" name="floor" 
+                                placeholder="Qavatlar sonini kiriting" min="1" required />
+                              <span class="input-group-text">qavat</span>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div class="col-lg-8">
+                          <div class="mb-0">
+                            <label class="form-label" for="padezCount">
+                              Padezlar soni <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                              <span class="input-group-text">
+                                <i class="ri-door-line"></i>
+                              </span>
+                              <input type="number" class="form-control padez" id="padezCount" name="padez_count" 
+                                placeholder="Padezlar sonini kiriting" min="1" required />
+                              <span class="input-group-text">padez</span>
+                              <button type="button" class="btn btn-primary create_padez">
+                                <i class="ri-layout-grid-line me-1"></i> Xonalarni kiritish
+                              </button>
+                            </div>
+                            <div class="form-text text-muted">
+                              <i class="ri-information-line me-1"></i>
+                              Padezlar sonini kiritib, "Xonalarni kiritish" tugmasini bosing
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <!-- Padez wrapper -->
+                      <div class="row g-3 mt-3 padezWrapper"></div>
+                    </div>
+                  </div>
+                </div>
+                
+
+              
+              <!-- Card actions -->
+              <div class="d-flex gap-2 justify-content-end mt-4">
+                <a href="/building" class="btn btn-outline-secondary">
+                  <i class="ri-arrow-left-line me-1"></i> Bekor qilish
+                </a>
+                <button type="submit" class="btn btn-primary">
+                  <i class="ri-save-line me-1"></i> Saqlash
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <!-- Row ends -->
+  </div>
+  <!-- App body ends -->
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // References to form elements
+    const citySelect = document.querySelector('select[name="city_sel"]');
+    const padezInput = document.querySelector(".padez");
+    const createPadezBtn = document.querySelector(".create_padez");
+    const padezWrapper = document.querySelector(".padezWrapper");
+    const buildingForm = document.getElementById("buildingForm");
+    const buildingCodeInput = document.getElementById("buildingCode");
+    const saveBtn = buildingForm.querySelector('button[type="submit"]');
+
+    // Building code validation: allow any char, max 8
+    buildingCodeInput.addEventListener("input", function() {
+      if (this.value.length > 8) {
+        this.value = this.value.slice(0, 8);
+      }
+    });
+
+    // Enable/disable Save button logic
+    function updateSaveButtonState() {
+      // Padez count
+      const padezCount = parseInt(padezInput.value, 10);
+      // All home_count inputs
+      const homeCountInputs = document.querySelectorAll('input[name="home_count"]');
+      let allFilled = true;
+      if (!padezCount || padezCount < 1) allFilled = false;
+      if (homeCountInputs.length !== padezCount) allFilled = false;
+      homeCountInputs.forEach(inp => {
+        if (!inp.value || parseInt(inp.value, 10) < 1) allFilled = false;
+      });
+      saveBtn.disabled = !allFilled;
+    }
+
+    padezInput.addEventListener('input', updateSaveButtonState);
+    padezWrapper.addEventListener('input', function(e) {
+      if (e.target && e.target.name === 'home_count') {
+        updateSaveButtonState();
+      }
+    });
+    // Also check on padez creation
+    createPadezBtn.addEventListener('click', function() {
+      setTimeout(updateSaveButtonState, 100); // Wait for DOM update
+    });
+    // Initial state
+    updateSaveButtonState();
+
+    // Handle padez creation button click
+    createPadezBtn.addEventListener("click", function () {
+      const padezCount = parseInt(padezInput.value, 10);
+      
+      // Validate input
+      if (isNaN(padezCount) || padezCount <= 0) {
+        // Show error message
+        const alertHtml = `
+          <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+            <i class="ri-error-warning-line me-1"></i> Iltimos, to'g'ri padezlar sonini kiriting.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        `;
+        padezWrapper.innerHTML = alertHtml;
+        return;
+      }
+
+      // Clear the padez wrapper
+      padezWrapper.innerHTML = "";
+      
+      // Create card header
+      const headerHtml = `
+        <div class="col-12">
+          <h6 class="text-muted mb-3">
+            <i class="ri-door-line me-1"></i> Har bir padez uchun uylar sonini kiriting:
+          </h6>
+        </div>
+      `;
+      padezWrapper.insertAdjacentHTML("beforeend", headerHtml);
+
+      // Create input fields for each padez
+      for (let i = 0; i < padezCount; i++) {
+        const newPadezHTML = `
+          <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="card border h-100">
+              <div class="card-header bg-light py-2">
+                <h6 class="mb-0 fs-sm">
+                  <i class="ri-door-open-line me-1"></i> ${i + 1}-padez
+                </h6>
+              </div>
+              <div class="card-body py-2">
+                <div class="mb-0">
+                  <label class="form-label fs-sm" for="padez${i+1}">
+                    Uylar soni <span class="text-danger">*</span>
+                  </label>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text">
+                      <i class="ri-home-3-line"></i>
+                    </span>
+                    <input 
+                      type="number" 
+                      class="form-control" 
+                      id="padez${i+1}" 
+                      name="home_count" 
+                      placeholder="Uylar soni" 
+                      min="1" 
+                      required
+                    >
+                    <span class="input-group-text">uy</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        padezWrapper.insertAdjacentHTML("beforeend", newPadezHTML);
+      }
+    });
+
+    // Form submission validation
+    buildingForm.addEventListener("submit", function(event) {
+      const code = buildingCodeInput.value;
+      
+      // Check if padez count is set but no home_count inputs are created
+      const padezCount = parseInt(padezInput.value, 10);
+      const homeCountInputs = document.querySelectorAll('input[name="home_count"]');
+      if (padezCount > 0 && homeCountInputs.length === 0) {
+        event.preventDefault();
+        
+        // Show error message
+        const alertHtml = `
+          <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+            <i class="ri-error-warning-line me-1"></i> Iltimos, "Xonalarni kiritish" tugmasini bosib, har bir padez uchun uylar sonini kiriting.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        `;
+        
+        // Insert alert before the submit button
+        const actionButtons = document.querySelector('.d-flex.gap-2.justify-content-end');
+        actionButtons.insertAdjacentHTML('beforebegin', alertHtml);
+        
+        // Scroll to the error message
+        document.querySelector('.alert-danger').scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  });
+</script>
+
+<style>
+  /* Make cards consistent height */
+  .padezWrapper .card {
+    transition: all 0.2s;
+  }
+  
+  /* Add subtle hover effect */
+  .padezWrapper .card:hover {
+    border-color: var(--bs-primary) !important;
+    box-shadow: 0 0.125rem 0.25rem rgba(var(--bs-primary-rgb), 0.1) !important;
+  }
+  
+  /* Building code input styling */
+  #buildingCode {
+    text-align: center;
+    font-weight: bold;
+    font-size: 1.1rem;
+  }
+</style>
+{% endblock item %}

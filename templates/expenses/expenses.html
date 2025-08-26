@@ -1,0 +1,525 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% load static %}
+{% block title %}Chiqimlar - Ardent Soft{% endblock title %}
+
+{% block item %}
+<style>
+    .table-container {
+        overflow-y: auto;
+        max-height: 80vh;
+        position: relative;
+    }
+    
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    th, td {
+        padding: 8px 12px;
+        text-align: left;
+    }
+    
+    thead th {
+        position: sticky;
+        top: 0;
+        background: #f1f1f1;
+        z-index: 2;
+    }
+    
+    .expense-card {
+        transition: all 0.2s ease;
+    }
+    
+    .expense-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    .action-buttons .btn {
+        transition: all 0.2s;
+    }
+    
+    .action-buttons .btn:hover {
+        transform: translateY(-2px);
+    }
+
+    /* Modal styles */
+    .modal-backdrop {
+        background-color: rgba(0, 0, 0, 0.5);
+        display: none;
+    }
+
+    .chart-modal {
+        display: none;
+    }
+
+    .chart-modal.show {
+        display: block;
+    }
+
+    .chart-modal .modal-dialog {
+        max-width: 90%;
+    }
+
+    .chart-modal .modal-content {
+        border: none;
+        border-radius: 12px;
+    }
+
+    .chart-modal .modal-header {
+        border-bottom: 1px solid #e9ecef;
+        padding: 1rem 1.5rem;
+    }
+
+    .chart-modal .modal-body {
+        padding: 1.5rem;
+    }
+
+    #modalExpensesChart {
+        height: 70vh;
+        width: 100%;
+    }
+
+    /* Responsive styles */
+    @media (max-width: 991.98px) {
+        .card-header {
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .card-header .d-flex {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            min-width: 800px;
+        }
+
+        .statistics-cards .col-xl-3 {
+            margin-bottom: 1rem;
+        }
+
+        .chart-modal .modal-dialog {
+            margin: 0.5rem;
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .statistics-cards .card {
+            margin-bottom: 1rem;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .action-buttons .btn {
+            width: 100%;
+        }
+
+        .card-header h5 {
+            text-align: center;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .breadcrumb {
+            flex-wrap: wrap;
+        }
+
+        .app-hero-header {
+            padding: 1rem;
+        }
+
+        .card-body {
+            padding: 1rem;
+        }
+
+        .modal-body {
+            padding: 1rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .table-responsive {
+            border: 0;
+        }
+        
+        .table {
+            border: 0;
+        }
+        
+        .table thead {
+            display: none;
+        }
+        
+        .table tr {
+            margin-bottom: 1rem;
+            display: block;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        .table td {
+            display: block;
+            text-align: right;
+            padding: 0.5rem;
+            position: relative;
+            border: none;
+        }
+        
+        .table td::before {
+            content: attr(data-label);
+            float: left;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.85em;
+        }
+        
+        .card-header {
+            text-align: center;
+        }
+        
+        .card-header .btn-group {
+            float: none !important;
+            margin-top: 1rem;
+        }
+        
+        .icon-box {
+            min-width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    }
+
+    .hover-card {
+        transition: all 0.3s ease;
+    }
+    
+    .hover-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.1) !important;
+    }
+    
+    .table-hover tbody tr:hover {
+        background-color: rgba(74, 108, 247, 0.05);
+    }
+</style>
+
+<div class="app-container">
+    <!-- App hero header starts -->
+    <div class="app-hero-header d-flex align-items-center">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <i class="ri-home-8-line"></i>
+                <a href="/">Asosiy</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                Chiqimlar
+            </li>
+        </ol>
+    </div>
+    <!-- App Hero header ends -->
+
+    <!-- App body starts -->
+    <div class="app-body">
+        {% include 'messages.html' %}
+        
+        <!-- Expense summary cards -->
+        <div class="row gx-3">
+            <div class="col-12 col-md-4 mb-3">
+                <div class="card" style="border-radius: 12px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.04);">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-box md rounded-circle bg-primary-subtle me-3">
+                                <i class="ri-money-dollar-circle-line text-primary"></i>
+                            </div>
+                            <div>
+                                <p class="text-muted mb-0">Bugungi chiqimlar</p>
+                                <h4 class="mb-0">{{ daily_total|default:"0" }} so'm</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4 mb-3">
+                <div class="card" style="border-radius: 12px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.04);">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-box md rounded-circle bg-success-subtle me-3">
+                                <i class="ri-calendar-line text-success"></i>
+                            </div>
+                            <div>
+                                <p class="text-muted mb-0">Oylik chiqimlar</p>
+                                <h4 class="mb-0">{{ monthly_total|default:"0" }} so'm</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4 mb-3">
+                <div class="card" style="border-radius: 12px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.04);">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-box md rounded-circle bg-warning-subtle me-3">
+                                <i class="ri-funds-line text-warning"></i>
+                            </div>
+                            <div>
+                                <p class="text-muted mb-0">Umumiy chiqimlar</p>
+                                <h4 class="mb-0">{{ total_expenses|default:"0" }} so'm</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expense list and actions -->
+        <div class="row gx-3 mt-3">
+            <div class="col-12">
+                <div class="card" style="border-radius: 12px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.04);">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-3" style="border-bottom: 1px solid rgba(0,0,0,0.05);">
+                        <h5 class="card-title mb-0">
+                            <i class="ri-money-dollar-circle-line me-2"></i>
+                            Chiqimlar ro'yxati
+                        </h5>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-info btn-sm" data-bs-toggle="modal" data-bs-target="#filterModal">
+                                <i class="ri-filter-3-line me-2"></i>
+                                Filter
+                            </button>
+                            <a href="{% url 'add_expense' %}" class="btn btn-primary btn-sm">
+                                <i class="ri-add-line me-2"></i>
+                                Yangi chiqim
+                            </a>
+                            <a href="{% url 'export_expenses_pdf' %}" class="btn btn-secondary btn-sm">
+                                <i class="ri-file-pdf-line me-2"></i>
+                                PDF yuklab olish
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th scope="col">#</th>
+                                        <th scope="col">Chiqim turi</th>
+                                        <th scope="col">Bino</th>
+                                        <th scope="col">Miqdori</th>
+                                        <th scope="col">To'lov turi</th>
+                                        <th scope="col">Sana</th>
+                                        <th scope="col">Izoh</th>
+                                        <th scope="col">Amallar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for expense in expenses %}
+                                    <tr>
+                                        <td>{{ forloop.counter }}</td>
+                                        <td>{{ expense.expense_type.name }}</td>
+                                        <td>{{ expense.building.name|default:"-" }}</td>
+                                        <td>{{ expense.amount|intcomma }} so'm</td>
+                                        <td>{{ expense.payment_type }}</td>
+                                        <td>{{ expense.created|date:"d.m.Y H:i" }}</td>
+                                        <td>{{ expense.description|default:"-" }}</td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <a href="{% url 'edit_expense' expense.id %}" class="btn btn-sm btn-warning">
+                                                    <i class="ri-edit-line"></i>
+                                                </a>
+                                                <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ expense.id }}">
+                                                    <i class="ri-delete-bin-line"></i>
+                                                </button>
+                                            </div>
+
+                                            <!-- Delete Modal -->
+                                            <div class="modal fade" id="deleteModal{{ expense.id }}" tabindex="-1">
+                                                <div class="modal-dialog">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h5 class="modal-title">Chiqimni o'chirish</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            <p>Haqiqatan ham ushbu chiqimni o'chirmoqchimisiz?</p>
+                                                            <p class="mb-0">
+                                                                <strong>Summa:</strong> {{ expense.amount|floatformat:0|intcomma }} so'm<br>
+                                                                <strong>Turi:</strong> {{ expense.expense_type.name }}<br>
+                                                                <strong>Sana:</strong> {{ expense.created|date:"d.m.Y H:i" }}
+                                                            </p>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Bekor qilish</button>
+                                                            <a href="{% url 'delete_expense' expense.id %}" class="btn btn-danger">O'chirish</a>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="7" class="text-center py-4">
+                                            <div class="d-flex flex-column align-items-center">
+                                                <i class="ri-inbox-line fs-2 text-muted mb-2"></i>
+                                                <p class="text-muted mb-0">Hozircha chiqimlar yo'q</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- App body ends -->
+</div>
+
+<!-- Filter Modal -->
+<div class="modal fade" id="filterModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="get">
+            <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="ri-filter-3-line me-2"></i>
+                        Filterlash
+                </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Chiqim turi</label>
+                        <select name="expense_type" class="form-select">
+                            <option value="">Barchasi</option>
+                            {% for type in expense_types %}
+                            <option value="{{ type.id }}" {% if selected_type == type.id %}selected{% endif %}>
+                                {{ type.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Bino</label>
+                        <select name="building" class="form-select">
+                            <option value="">Barchasi</option>
+                            {% for building in buildings %}
+                            <option value="{{ building.id }}" {% if selected_building == building.id %}selected{% endif %}>
+                                {{ building.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <a href="{% url 'expenses' %}" class="btn btn-secondary">
+                        <i class="ri-refresh-line me-2"></i>
+                        Tozalash
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="ri-filter-3-line me-2"></i>
+                        Filterlash
+                    </button>
+            </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ECharts script -->
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+    // Chart initialization function
+    function initializeChart(elementId, chartData) {
+        var chartDom = document.getElementById(elementId);
+        var myChart = echarts.init(chartDom);
+
+        var option = {
+            tooltip: {
+                trigger: 'axis',
+                formatter: function(params) {
+                    return params[0].name + '<br/>' +
+                        params[0].marker + ' Chiqim: ' + params[0].value.toLocaleString() + ' so\'m';
+                }
+            },
+            xAxis: {
+                type: 'category',
+                data: chartData.dates,
+                axisLabel: {
+                    formatter: function(value) {
+                        return new Date(value).toLocaleDateString('uz-UZ');
+                    }
+                }
+            },
+            yAxis: {
+                type: 'value',
+                axisLabel: {
+                    formatter: function(value) {
+                        return value.toLocaleString() + ' so\'m';
+                    }
+                }
+            },
+            series: [{
+                data: chartData.amounts,
+                type: 'line',
+                smooth: true,
+                lineStyle: {
+                    color: '#0d6efd'
+                },
+                itemStyle: {
+                    color: '#0d6efd'
+                },
+                areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{
+                        offset: 0,
+                        color: 'rgba(13, 110, 253, 0.3)'
+                    }, {
+                        offset: 1,
+                        color: 'rgba(13, 110, 253, 0.1)'
+                    }])
+                }
+            }]
+        };
+
+        myChart.setOption(option);
+        return myChart;
+    }
+
+    // Chart data from Django view
+    var chartData = {{ chart_data|safe }};
+
+
+
+    // Hide modal when clicking close button or backdrop
+    document.querySelector('.btn-close').addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', closeModal);
+
+    function closeModal() {
+        chartModal.classList.remove('show');
+        modalBackdrop.style.display = 'none';
+        document.body.classList.remove('modal-open');
+    }
+
+    // Handle window resize
+    window.addEventListener('resize', function() {
+        if (chartModal.classList.contains('show')) {
+            modalChart.resize();
+        }
+    });
+</script>
+{% endblock item %} 

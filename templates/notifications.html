@@ -1,0 +1,1404 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% load static %}
+{% block title %}Bildirishnomalar - Ardent Soft{% endblock title %}
+
+{% block item %}
+<style>
+    /* Notification specific styles */
+    .notification-card {
+        transition: all 0.2s ease;
+        border-left: 4px solid transparent;
+    }
+    
+    .notification-card.overdue {
+        border-left-color: #dc3545;
+        background-color: rgba(220, 53, 69, 0.05);
+    }
+    
+    .notification-card.upcoming {
+        border-left-color: #ffc107;
+        background-color: rgba(255, 193, 7, 0.05);
+    }
+    
+    .notification-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    .notification-badge {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+    }
+    
+    .notification-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+    }
+    
+    .overdue-icon {
+        background-color: rgba(220, 53, 69, 0.1);
+        color: #dc3545;
+    }
+    
+    .upcoming-icon {
+        background-color: rgba(255, 193, 7, 0.1);
+        color: #ffc107;
+    }
+    
+    .stats-card {
+        border: none;
+        border-radius: 12px;
+        transition: transform 0.2s;
+    }
+    
+    .stats-card:hover {
+        transform: translateY(-3px);
+    }
+    
+    /* Filter Dropdown Styles */
+    .filter-dropdown {
+        position: relative;
+        display: inline-block;
+    }
+    
+    .filter-panel {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        width: 400px;
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        z-index: 1050;
+        display: none;
+        padding: 20px;
+        margin-top: 5px;
+    }
+    
+    .filter-panel.show {
+        display: block;
+        animation: filterSlideIn 0.2s ease-out;
+    }
+    
+    @keyframes filterSlideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .filter-panel h6 {
+        color: #495057;
+        margin-bottom: 15px;
+        font-weight: 600;
+        border-bottom: 1px solid #e9ecef;
+        padding-bottom: 8px;
+    }
+    
+    .filter-section {
+        margin-bottom: 20px;
+    }
+    
+    .filter-section:last-child {
+        margin-bottom: 0;
+    }
+    
+    .filter-section label {
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: #6c757d;
+        margin-bottom: 8px;
+    }
+    
+    /* Calendar styles */
+    .date-filter-calendar {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        max-height: 150px;
+        overflow-y: auto;
+        padding: 5px;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        background-color: #f8f9fa;
+    }
+    
+    .day-button {
+        width: 32px;
+        height: 32px;
+        border: 1px solid #e9ecef;
+        background: white;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-weight: 500;
+        font-size: 0.8rem;
+    }
+    
+    .day-button:hover {
+        border-color: #0d6efd;
+        background-color: rgba(13, 110, 253, 0.1);
+        transform: translateY(-1px);
+    }
+    
+    .day-button.active {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+        color: white;
+    }
+    
+    .day-button.today {
+        border-color: #198754;
+        background-color: rgba(25, 135, 84, 0.1);
+        color: #198754;
+        font-weight: 600;
+    }
+    
+    .day-button.today.active {
+        background-color: #198754;
+        border-color: #198754;
+        color: white;
+    }
+    
+    .filter-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        margin-top: 20px;
+        padding-top: 15px;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .active-filters {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+    }
+    
+    .filter-badge {
+        background-color: #e3f2fd;
+        color: #1976d2;
+        border: 1px solid #bbdefb;
+        padding: 4px 8px;
+        border-radius: 15px;
+        font-size: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .filter-badge .remove {
+        cursor: pointer;
+        font-weight: bold;
+        margin-left: 3px;
+    }
+    
+    .filter-badge .remove:hover {
+        color: #d32f2f;
+    }
+    
+    /* Animation */
+    .fade-in {
+        animation: fadeIn 0.3s ease-in-out;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Mobile responsiveness */
+    @media (max-width: 768px) {
+        .filter-panel {
+            width: 320px;
+            right: -20px;
+        }
+    }
+</style>
+
+<div class="app-container">
+    <!-- App hero header starts -->
+    <div class="app-hero-header d-flex align-items-center justify-content-between">
+        <!-- Breadcrumb starts -->
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item">
+                <i class="ri-home-8-line lh-1 pe-3 me-3 border-end"></i>
+                <a href="/">Asosiy</a>
+            </li>
+            <li class="breadcrumb-item text-primary" aria-current="page">
+                Bildirishnomalar
+            </li>
+        </ol>
+        <!-- Breadcrumb ends -->
+    </div>
+    <!-- App Hero header ends -->
+
+    <!-- App body starts -->
+    <div class="app-body">
+        {% include 'messages.html' %}
+        
+        <!-- Statistics cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-xl-4 col-md-6">
+                <div class="card stats-card shadow-sm">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-circle bg-danger bg-opacity-10 p-3 me-3">
+                            <i class="ri-error-warning-line text-danger fs-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-1 text-danger">{{ overdue_count }}</h4>
+                            <p class="text-muted mb-0">Muddati o'tgan</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-4 col-md-6">
+                <div class="card stats-card shadow-sm">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-circle bg-warning bg-opacity-10 p-3 me-3">
+                            <i class="ri-time-line text-warning fs-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-1 text-warning">{{ upcoming_count }}</h4>
+                            <p class="text-muted mb-0">Yaqin muddat</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-4 col-md-6">
+                <div class="card stats-card shadow-sm">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3">
+                            <i class="ri-notification-3-line text-primary fs-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-1 text-primary">{{ total_notifications }}</h4>
+                            <p class="text-muted mb-0">Jami bildirishnomalar</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter and Results Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <small class="text-muted" id="resultsInfo">
+                                    Jami: <span id="totalResults">{{ total_notifications }}</span> ta bildirishnoma
+                                </small>
+                                <!-- Active Filters -->
+                                <div class="active-filters" id="activeFilters"></div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <!-- Filter Button -->
+                                <div class="filter-dropdown">
+                                    <button class="btn btn-outline-primary" id="filterToggle" type="button">
+                                        <i class="ri-filter-3-line me-1"></i>
+                                        Filtrlar
+                                        <span class="badge bg-primary ms-1" id="filterCount" style="display: none;">0</span>
+                                    </button>
+                                    
+                                    <!-- Filter Panel -->
+                                    <div class="filter-panel" id="filterPanel">
+                                        <h6>
+                                            <i class="ri-filter-3-line me-2"></i>
+                                            Filtrlar
+                                        </h6>
+                                        
+                                        <!-- Search Filter -->
+                                        <div class="filter-section">
+                                            <label class="form-label">
+                                                <i class="ri-search-line me-1"></i>
+                                                Qidiruv
+                                            </label>
+                                            <input type="text" class="form-control form-control-sm" id="searchInput" 
+                                                   placeholder="Shartnoma, mijoz, telefon...">
+                                        </div>
+                                        
+                                        <!-- Status Filter -->
+                                        <div class="filter-section">
+                                            <label class="form-label">
+                                                <i class="ri-flag-line me-1"></i>
+                                                Holat
+                                            </label>
+                                            <select class="form-select form-select-sm" id="statusFilter">
+                                                <option value="">Barcha holatlar</option>
+                                                <option value="overdue">Muddati o'tgan</option>
+                                                <option value="upcoming">Yaqin muddat</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <!-- Days Filter -->
+                                        <div class="filter-section">
+                                            <label class="form-label">
+                                                <i class="ri-calendar-line me-1"></i>
+                                                Kunlar oralig'i
+                                            </label>
+                                            <select class="form-select form-select-sm" id="daysFilter">
+                                                <option value="">Barcha kunlar</option>
+                                                <option value="1-7">1-7 kun</option>
+                                                <option value="8-15">8-15 kun</option>
+                                                <option value="16-30">16-30 kun</option>
+                                                <option value="30+">30+ kun</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <!-- Exact Date Filter -->
+                                        <div class="filter-section">
+                                            <label class="form-label">
+                                                <i class="ri-calendar-2-line me-1"></i>
+                                                Aniq sana
+                                            </label>
+                                            <input type="date" class="form-control form-control-sm" id="exactDateFilter">
+                                        </div>
+                                        
+                                        <!-- Day of Month Filter -->
+                                        <div class="filter-section">
+                                            <label class="form-label">
+                                                <i class="ri-calendar-check-line me-1"></i>
+                                                Har oyning kuni
+                                            </label>
+                                            <div class="date-filter-calendar" id="dateFilterCalendar">
+                                                <!-- Calendar days will be generated by JavaScript -->
+                                            </div>
+                                            <small class="text-muted">Har oyning tanlangan kunida yaratilgan shartnomalar</small>
+                                        </div>
+                                        
+                                        <!-- Actions -->
+                                        <div class="filter-actions">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm" id="clearFilters">
+                                                <i class="ri-refresh-line me-1"></i>
+                                                Tozalash
+                                            </button>
+                                            <button type="button" class="btn btn-primary btn-sm" id="applyFilters">
+                                                <i class="ri-check-line me-1"></i>
+                                                Qo'llash
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Export Button -->
+                                <button class="btn btn-outline-success" id="exportBtn" title="Eksport qilish">
+                                    <i class="ri-download-line me-1"></i>
+                                    Eksport
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overdue contracts section -->
+        {% if overdue_contracts %}
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-danger bg-opacity-10 border-0">
+                        <h5 class="card-title mb-0 text-danger">
+                            <i class="ri-error-warning-line me-2"></i>
+                            Muddati o'tib ketgan shartnomalar ({{ overdue_count }})
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        {% for contract in overdue_contracts %}
+                        <div class="notification-card overdue p-3 border-bottom overdue-item fade-in" 
+                             data-created-day="{{ contract.created.day }}"
+                             data-created-date="{{ contract.created|date:'Y-m-d' }}">
+                            <div class="row align-items-center">
+                                <div class="col-auto">
+                                    <div class="notification-icon overdue-icon">
+                                        <i class="ri-error-warning-line"></i>
+                                    </div>
+                                </div>
+                                <div class="col">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-1">
+                                                <span class="text-danger">#{{ contract.contract }}</span> - 
+                                                {{ contract.client.full_name }}
+                                            </h6>
+                                            <p class="text-muted mb-1 small">
+                                                <i class="ri-phone-line me-1"></i>{{ contract.client.phone }}
+                                                <span class="mx-2">|</span>
+                                                <i class="ri-home-4-line me-1"></i>
+                                                {{ contract.home.building.name }} - {{ contract.home.home.home_number }}
+                                                <span class="mx-2">|</span>
+                                                <i class="ri-calendar-line me-1"></i>{{ contract.created|date:'d.m.Y' }}
+                                            </p>
+                                            <div class="d-flex align-items-center">
+                                                <span class="badge bg-danger notification-badge me-2">
+                                                    {{ contract.days_overdue }} kun kechikkan
+                                                </span>
+                                                <small class="text-muted">
+                                                    Keyingi to'lov: {{ contract.next_payment.qoldiq|intcomma }} so'm
+                                                </small>
+                                            </div>
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="btn-group">
+                                                <button class="btn btn-outline-info btn-sm" 
+                                                    onclick="showContractDetails(
+                                                        '{{contract.contract|escapejs}}', 
+                                                        '{{contract.client.full_name|escapejs}}', 
+                                                        '{{contract.client.phone|escapejs}}', 
+                                                        '{{contract.passport|escapejs}}', 
+                                                        '{{contract.home.building.city.name|escapejs}}, {{contract.home.building.name|escapejs}}, {{contract.home.home.padez_number|escapejs}} - padez, {{contract.home.home.home_number|escapejs}} - uy', 
+                                                        '{{contract.home.home.field|escapejs}}', 
+                                                        '{{contract.payment_info.initial_payment|intcomma|escapejs}}', 
+                                                        '{{contract.payment_info.total_paid|intcomma|escapejs}}', 
+                                                        '{{contract.payment_info.total_remaining|intcomma|escapejs}}', 
+                                                        '{{contract.payment_info.monthly_payment|intcomma|escapejs}}', 
+                                                        {% if contract.payment_info.next_unpaid_month %}'{{contract.payment_info.next_unpaid_month|escapejs}}-oy: {{contract.payment_info.next_unpaid_amount|intcomma|escapejs}} so\'m'{% else %}'To\'langan'{% endif %}, 
+                                                        '{{contract.payment_info.remaining_months|escapejs}}', 
+                                                        '{{contract.payment_info.is_in_debt|escapejs}}', 
+                                                        '{{contract.status|escapejs}}', 
+                                                        '{{contract.created|escapejs}}'
+                                                    )">
+                                                    <i class="ri-eye-line"></i>
+                                                </button>
+                                                <button class="btn btn-outline-primary btn-sm" 
+                                                        onclick="showDebtor({{ contract.pk }}, {{ contract.payment_info.total_remaining }})" 
+                                                        data-id="{{ contract.pk }}"
+                                                        data-remaining="{{ contract.payment_info.total_remaining }}">
+                                                    <i class="ri-bank-card-line"></i>
+                                                </button>
+                                                <a href="/contract/{{contract.pk}}/list/" class="btn btn-outline-warning btn-sm">
+                                                    <i class="ri-list-check-3"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Upcoming contracts section -->
+        {% if upcoming_contracts %}
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-warning bg-opacity-10 border-0">
+                        <h5 class="card-title mb-0 text-warning">
+                            <i class="ri-time-line me-2"></i>
+                            Yaqin muddatli shartnomalar ({{ upcoming_count }})
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        {% for contract in upcoming_contracts %}
+                        <div class="notification-card upcoming p-3 border-bottom upcoming-item fade-in"
+                             data-created-day="{{ contract.created.day }}"
+                             data-created-date="{{ contract.created|date:'Y-m-d' }}">
+                            <div class="row align-items-center">
+                                <div class="col-auto">
+                                    <div class="notification-icon upcoming-icon">
+                                        <i class="ri-time-line"></i>
+                                    </div>
+                                </div>
+                                <div class="col">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-1">
+                                                <span class="text-warning">#{{ contract.contract }}</span> - 
+                                                {{ contract.client.full_name }}
+                                            </h6>
+                                            <p class="text-muted mb-1 small">
+                                                <i class="ri-phone-line me-1"></i>{{ contract.client.phone }}
+                                                <span class="mx-2">|</span>
+                                                <i class="ri-home-4-line me-1"></i>
+                                                {{ contract.home.building.name }} - {{ contract.home.home.home_number }}
+                                                <span class="mx-2">|</span>
+                                                <i class="ri-calendar-line me-1"></i>{{ contract.created|date:'d.m.Y' }}
+                                            </p>
+                                            <div class="d-flex align-items-center">
+                                                <span class="badge bg-warning notification-badge me-2">
+                                                    {{ contract.days_remaining }} kun qoldi
+                                                </span>
+                                                <small class="text-muted">
+                                                    Keyingi to'lov: {{ contract.next_payment.qoldiq|intcomma }} so'm
+                                                </small>
+                                            </div>
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="btn-group">
+                                                <button class="btn btn-outline-info btn-sm" 
+                                                    onclick="showContractDetails(
+                                                        '{{contract.contract|escapejs}}', 
+                                                        '{{contract.client.full_name|escapejs}}', 
+                                                        '{{contract.client.phone|escapejs}}', 
+                                                        '{{contract.passport|escapejs}}', 
+                                                        '{{contract.home.building.city.name|escapejs}}, {{contract.home.building.name|escapejs}}, {{contract.home.home.padez_number|escapejs}} - padez, {{contract.home.home.home_number|escapejs}} - uy', 
+                                                        '{{contract.home.home.field|escapejs}}', 
+                                                        '{{contract.payment_info.initial_payment|intcomma|escapejs}}', 
+                                                        '{{contract.payment_info.total_paid|intcomma|escapejs}}', 
+                                                        '{{contract.payment_info.total_remaining|intcomma|escapejs}}', 
+                                                        '{{contract.payment_info.monthly_payment|intcomma|escapejs}}', 
+                                                        {% if contract.payment_info.next_unpaid_month %}'{{contract.payment_info.next_unpaid_month|escapejs}}-oy: {{contract.payment_info.next_unpaid_amount|intcomma|escapejs}} so\'m'{% else %}'To\'langan'{% endif %}, 
+                                                        '{{contract.payment_info.remaining_months|escapejs}}', 
+                                                        '{{contract.payment_info.is_in_debt|escapejs}}', 
+                                                        '{{contract.status|escapejs}}', 
+                                                        '{{contract.created|escapejs}}'
+                                                    )">
+                                                    <i class="ri-eye-line"></i>
+                                                </button>
+                                                <button class="btn btn-outline-primary btn-sm" 
+                                                        onclick="showDebtor({{ contract.pk }}, {{ contract.payment_info.total_remaining }})" 
+                                                        data-id="{{ contract.pk }}"
+                                                        data-remaining="{{ contract.payment_info.total_remaining }}">
+                                                    <i class="ri-bank-card-line"></i>
+                                                </button>
+                                                <a href="/contract/{{contract.pk}}/list/" class="btn btn-outline-warning btn-sm">
+                                                    <i class="ri-list-check-3"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Empty state -->
+        {% if not overdue_contracts and not upcoming_contracts %}
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body text-center py-5">
+                        <div class="mb-4">
+                            <i class="ri-notification-off-line text-muted" style="font-size: 4rem;"></i>
+                        </div>
+                        <h5 class="text-muted mb-2">Bildirishnomalar yo'q</h5>
+                        <p class="text-muted">Hozircha muddati o'tgan yoki yaqin qolgan shartnomalar mavjud emas.</p>
+                        <a href="{% url 'contract' %}" class="btn btn-primary">
+                            <i class="ri-contract-line me-1"></i>
+                            Shartnomalarni ko'rish
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    <!-- App body ends -->
+</div>
+
+<!-- Contract Details Modal (reuse from contract.html) -->
+<div class="modal fade" id="contractDetailsModal" tabindex="-1" aria-labelledby="contractDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title" id="contractDetailsModalLabel">
+                    <i class="ri-file-list-3-line text-primary me-2"></i>
+                    Shartnoma tafsilotlari
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">
+                                    <i class="ri-user-line me-2"></i>
+                                    Mijoz ma'lumotlari
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-2">
+                                    <span class="text-muted">Shartnoma №:</span>
+                                    <span class="fw-medium ms-2" id="detail-contract-number"></span>
+                                </div>
+                                <div class="mb-2">
+                                    <span class="text-muted">To'liq ismi:</span>
+                                    <span class="fw-medium ms-2" id="detail-full-name"></span>
+                                </div>
+                                <div class="mb-2">
+                                    <span class="text-muted">Telefon raqam:</span>
+                                    <span class="fw-medium ms-2" id="detail-phone"></span>
+                                </div>
+                                <div class="mb-2">
+                                    <span class="text-muted">Passport seriyasi:</span>
+                                    <span class="fw-medium ms-2" id="detail-passport"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">
+                                    <i class="ri-home-4-line me-2"></i>
+                                    Uy ma'lumotlari
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-2">
+                                    <span class="text-muted">Uy joylashuvi:</span>
+                                    <span class="fw-medium ms-2" id="detail-location"></span>
+                                </div>
+                                <div class="mb-2">
+                                    <span class="text-muted">Maydoni (kv/m):</span>
+                                    <span class="fw-medium ms-2" id="detail-field"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">
+                                    <i class="ri-money-dollar-circle-line me-2"></i>
+                                    To'lov ma'lumotlari
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-2">
+                                    <span class="text-muted">Boshlang'ich to'lov:</span>
+                                    <span class="fw-medium ms-2" id="detail-initial-payment"></span> so'm
+                                </div>
+                                <div class="mb-2">
+                                    <span class="text-muted">Jami to'langan:</span>
+                                    <span class="fw-medium ms-2" id="detail-total-paid"></span> so'm
+                                </div>
+                                <div class="mb-2">
+                                    <span class="text-muted">Qolgan qarz:</span>
+                                    <span class="fw-medium ms-2" id="detail-total-remaining"></span> so'm
+                                </div>
+                                <div class="mb-2">
+                                    <span class="text-muted">Oylik to'lov:</span>
+                                    <span class="fw-medium ms-2" id="detail-monthly-payment"></span> so'm
+                                </div>
+                                <div class="mb-2">
+                                    <span class="text-muted">Keyingi to'lov:</span>
+                                    <span class="fw-medium ms-2" id="detail-next-unpaid"></span>
+                                </div>
+                                <div class="mb-2">
+                                    <span class="text-muted">Qolgan oylar:</span>
+                                    <span class="fw-medium ms-2" id="detail-remaining-months"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">
+                                    <i class="ri-information-line me-2"></i>
+                                    Holat ma'lumotlari
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-2">
+                                    <span class="text-muted">Qarzdor:</span>
+                                    <span class="ms-2" id="detail-debt-status"></span>
+                                </div>
+                                <div class="mb-2">
+                                    <span class="text-muted">Holati:</span>
+                                    <span class="ms-2" id="detail-status"></span>
+                                </div>
+                                <div class="mb-2">
+                                    <span class="text-muted">Yaratlgan vaqti:</span>
+                                    <span class="fw-medium ms-2" id="detail-created"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Yopish</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Modal (reuse from contract.html) -->
+<div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <form method="POST">
+        {% csrf_token %}
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title">Ixtiyoriy to'lov qilish</h5>
+                        <p class="text-muted mb-0">Qarzdorlik summasi: <span id="qarz_amount" class="fw-bold"></span></p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="amount_display" class="form-label">Summani kiriting:</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="ri-money-dollar-circle-line"></i>
+                            </span>
+                            <input type="text" class="form-control" placeholder="To'lov miqdori" id="amount_display" autocomplete="off" required>
+                        </div>
+                        <input type="hidden" name="customAmount" id="amount">
+                        <input type="hidden" name="contract-id" id="contract-id">
+                        <input type="hidden" name="payment-type" value="custom">
+                        <input type="hidden" name="total-remaining" id="total-remaining">
+                        <div id="amountError" class="text-danger mt-1" style="display: none;">
+                            To'lov miqdori qolgan qarzdan oshmasligi kerak
+                        </div>
+                        <div id="minAmountError" class="text-danger mt-1" style="display: none;">
+                            To'lov miqdori kamida 1 so'm bo'lishi kerak
+                        </div>
+                    </div>
+                </div>  
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bekor qilish</button>
+                    <button type="submit" class="btn btn-primary" id="paymentSubmitBtn">
+                        <i class="ri-bank-card-line me-1"></i>
+                        To'lovni tasdiqlash
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+// Global Variables
+let allNotifications = [];
+let selectedDay = null;
+let activeFilters = {
+    search: '',
+    status: '',
+    days: '',
+    exactDate: '',
+    dayOfMonth: null
+};
+
+// Initialize on DOM load
+document.addEventListener('DOMContentLoaded', function() {
+    // Generate calendar
+    generateDateCalendar();
+    
+    // Collect all notification items
+    collectNotificationData();
+    
+    // Add event listeners
+    setupEventListeners();
+    
+    // Setup filter panel toggle
+    setupFilterPanel();
+    setupAmountInputFormatting();
+});
+
+function setupEventListeners() {
+    // Filter inputs
+    document.getElementById('searchInput').addEventListener('input', debounce(updateFilters, 300));
+    document.getElementById('statusFilter').addEventListener('change', updateFilters);
+    document.getElementById('daysFilter').addEventListener('change', updateFilters);
+    document.getElementById('exactDateFilter').addEventListener('change', updateFilters);
+    
+    // Filter actions
+    document.getElementById('clearFilters').addEventListener('click', clearAllFilters);
+    document.getElementById('applyFilters').addEventListener('click', applyFilters);
+    document.getElementById('exportBtn').addEventListener('click', exportNotifications);
+    
+    // Payment validation
+    const amountInput = document.getElementById('amount');
+    if (amountInput) {
+        amountInput.addEventListener('input', validatePaymentAmount);
+    }
+    
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+}
+
+function setupFilterPanel() {
+    const filterToggle = document.getElementById('filterToggle');
+    const filterPanel = document.getElementById('filterPanel');
+    
+    filterToggle.addEventListener('click', function(e) {
+        e.stopPropagation();
+        filterPanel.classList.toggle('show');
+    });
+    
+    // Close filter panel when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!filterPanel.contains(e.target) && !filterToggle.contains(e.target)) {
+            filterPanel.classList.remove('show');
+        }
+    });
+    
+    // Prevent panel from closing when clicking inside
+    filterPanel.addEventListener('click', function(e) {
+        e.stopPropagation();
+    });
+}
+
+function generateDateCalendar() {
+    const calendar = document.getElementById('dateFilterCalendar');
+    const today = new Date().getDate();
+    
+    calendar.innerHTML = '';
+    
+    // Generate days 1-31
+    for (let day = 1; day <= 31; day++) {
+        const dayButton = document.createElement('div');
+        dayButton.className = 'day-button';
+        dayButton.textContent = day;
+        dayButton.setAttribute('data-day', day);
+        
+        // Mark today
+        if (day === today) {
+            dayButton.classList.add('today');
+        }
+        
+        // Add click event
+        dayButton.addEventListener('click', function() {
+            selectDay(day, dayButton);
+        });
+        
+        calendar.appendChild(dayButton);
+    }
+}
+
+function selectDay(day, buttonElement) {
+    // Remove active class from all buttons
+    document.querySelectorAll('.day-button').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    
+    // Toggle selection
+    if (selectedDay === day) {
+        selectedDay = null;
+        activeFilters.dayOfMonth = null;
+    } else {
+        selectedDay = day;
+        buttonElement.classList.add('active');
+        activeFilters.dayOfMonth = day;
+    }
+    
+    updateFilters();
+}
+
+function collectNotificationData() {
+    allNotifications = [];
+    
+    // Collect overdue contracts
+    document.querySelectorAll('.overdue-item').forEach(item => {
+        const contractNumber = item.querySelector('h6 .text-danger').textContent.replace('#', '');
+        const clientName = item.querySelector('h6').textContent.split(' - ')[1];
+        const phone = item.querySelector('.ri-phone-line').parentNode.textContent.split('|')[0].replace(/\s+/g, ' ').trim();
+        const daysText = item.querySelector('.badge').textContent;
+        const days = parseInt(daysText.match(/\d+/)[0]);
+        const createdDay = parseInt(item.getAttribute('data-created-day'));
+        const createdDate = item.getAttribute('data-created-date');
+        
+        allNotifications.push({
+            element: item,
+            contractNumber: contractNumber,
+            clientName: clientName,
+            phone: phone,
+            type: 'overdue',
+            days: days,
+            createdDay: createdDay,
+            createdDate: createdDate,
+            searchText: `${contractNumber} ${clientName} ${phone}`.toLowerCase()
+        });
+    });
+    
+    // Collect upcoming contracts
+    document.querySelectorAll('.upcoming-item').forEach(item => {
+        const contractNumber = item.querySelector('h6 .text-warning').textContent.replace('#', '');
+        const clientName = item.querySelector('h6').textContent.split(' - ')[1];
+        const phone = item.querySelector('.ri-phone-line').parentNode.textContent.split('|')[0].replace(/\s+/g, ' ').trim();
+        const daysText = item.querySelector('.badge').textContent;
+        const days = parseInt(daysText.match(/\d+/)[0]);
+        const createdDay = parseInt(item.getAttribute('data-created-day'));
+        const createdDate = item.getAttribute('data-created-date');
+        
+        allNotifications.push({
+            element: item,
+            contractNumber: contractNumber,
+            clientName: clientName,
+            phone: phone,
+            type: 'upcoming',
+            days: days,
+            createdDay: createdDay,
+            createdDate: createdDate,
+            searchText: `${contractNumber} ${clientName} ${phone}`.toLowerCase()
+        });
+    });
+}
+
+function updateFilters() {
+    // Update active filters object
+    activeFilters.search = document.getElementById('searchInput').value.toLowerCase();
+    activeFilters.status = document.getElementById('statusFilter').value;
+    activeFilters.days = document.getElementById('daysFilter').value;
+    activeFilters.exactDate = document.getElementById('exactDateFilter').value;
+    
+    // Update active filters display
+    updateActiveFiltersDisplay();
+    
+    // Apply filters
+    applyFilters();
+}
+
+function updateActiveFiltersDisplay() {
+    const container = document.getElementById('activeFilters');
+    const filterCount = document.getElementById('filterCount');
+    container.innerHTML = '';
+    
+    let count = 0;
+    
+    // Search filter
+    if (activeFilters.search) {
+        addFilterBadge(container, 'search', `Qidiruv: ${activeFilters.search}`, 'ri-search-line');
+        count++;
+    }
+    
+    // Status filter
+    if (activeFilters.status) {
+        const statusText = activeFilters.status === 'overdue' ? 'Muddati o\'tgan' : 'Yaqin muddat';
+        addFilterBadge(container, 'status', `Holat: ${statusText}`, 'ri-flag-line');
+        count++;
+    }
+    
+    // Days filter
+    if (activeFilters.days) {
+        addFilterBadge(container, 'days', `Kunlar: ${activeFilters.days}`, 'ri-calendar-line');
+        count++;
+    }
+    
+    // Exact date filter
+    if (activeFilters.exactDate) {
+        const date = new Date(activeFilters.exactDate);
+        const formattedDate = date.toLocaleDateString('uz-UZ');
+        addFilterBadge(container, 'exactDate', `Sana: ${formattedDate}`, 'ri-calendar-2-line');
+        count++;
+    }
+    
+    // Day of month filter
+    if (activeFilters.dayOfMonth) {
+        addFilterBadge(container, 'dayOfMonth', `Har oyning ${activeFilters.dayOfMonth}-kuni`, 'ri-calendar-check-line');
+        count++;
+    }
+    
+    // Update filter count
+    if (count > 0) {
+        filterCount.textContent = count;
+        filterCount.style.display = 'inline';
+    } else {
+        filterCount.style.display = 'none';
+    }
+}
+
+function addFilterBadge(container, type, text, icon) {
+    const badge = document.createElement('div');
+    badge.className = 'filter-badge';
+    badge.innerHTML = `
+        <i class="${icon}"></i>
+        <span>${text}</span>
+        <span class="remove" onclick="removeFilter('${type}')">&times;</span>
+    `;
+    container.appendChild(badge);
+}
+
+function removeFilter(type) {
+    switch(type) {
+        case 'search':
+            document.getElementById('searchInput').value = '';
+            activeFilters.search = '';
+            break;
+        case 'status':
+            document.getElementById('statusFilter').value = '';
+            activeFilters.status = '';
+            break;
+        case 'days':
+            document.getElementById('daysFilter').value = '';
+            activeFilters.days = '';
+            break;
+        case 'exactDate':
+            document.getElementById('exactDateFilter').value = '';
+            activeFilters.exactDate = '';
+            break;
+        case 'dayOfMonth':
+            selectedDay = null;
+            activeFilters.dayOfMonth = null;
+            document.querySelectorAll('.day-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            break;
+    }
+    
+    updateActiveFiltersDisplay();
+    applyFilters();
+}
+
+function applyFilters() {
+    let visibleCount = 0;
+    let overdueVisible = 0;
+    let upcomingVisible = 0;
+    
+    allNotifications.forEach(notification => {
+        let isVisible = true;
+        
+        // Search filter
+        if (activeFilters.search && !notification.searchText.includes(activeFilters.search)) {
+            isVisible = false;
+        }
+        
+        // Status filter
+        if (activeFilters.status && notification.type !== activeFilters.status) {
+            isVisible = false;
+        }
+        
+        // Days filter
+        if (activeFilters.days && isVisible) {
+            const days = notification.days;
+            switch(activeFilters.days) {
+                case '1-7':
+                    isVisible = days >= 1 && days <= 7;
+                    break;
+                case '8-15':
+                    isVisible = days >= 8 && days <= 15;
+                    break;
+                case '16-30':
+                    isVisible = days >= 16 && days <= 30;
+                    break;
+                case '30+':
+                    isVisible = days > 30;
+                    break;
+            }
+        }
+        
+        // Exact date filter
+        if (activeFilters.exactDate && isVisible) {
+            isVisible = notification.createdDate === activeFilters.exactDate;
+        }
+        
+        // Day of month filter
+        if (activeFilters.dayOfMonth && isVisible) {
+            isVisible = notification.createdDay === activeFilters.dayOfMonth;
+        }
+        
+        // Show/hide element
+        if (isVisible) {
+            notification.element.style.display = 'block';
+            notification.element.classList.add('fade-in');
+            visibleCount++;
+            
+            if (notification.type === 'overdue') {
+                overdueVisible++;
+            } else {
+                upcomingVisible++;
+            }
+        } else {
+            notification.element.style.display = 'none';
+            notification.element.classList.remove('fade-in');
+        }
+    });
+    
+    // Update results info
+    document.getElementById('totalResults').textContent = visibleCount;
+    
+    // Show/hide section headers based on visible items
+    const overdueSection = document.querySelector('.card .card-header .text-danger')?.closest('.card');
+    const upcomingSection = document.querySelector('.card .card-header .text-warning')?.closest('.card');
+    
+    if (overdueSection) {
+        overdueSection.style.display = overdueVisible > 0 ? 'block' : 'none';
+    }
+    
+    if (upcomingSection) {
+        upcomingSection.style.display = upcomingVisible > 0 ? 'block' : 'none';
+    }
+    
+    // Show empty state if no results
+    showEmptyState(visibleCount === 0);
+    
+    // Close filter panel after applying
+    document.getElementById('filterPanel').classList.remove('show');
+}
+
+function clearAllFilters() {
+    // Clear all form inputs
+    document.getElementById('searchInput').value = '';
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('daysFilter').value = '';
+    document.getElementById('exactDateFilter').value = '';
+    
+    // Clear day selection
+    selectedDay = null;
+    document.querySelectorAll('.day-button').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    
+    // Clear active filters object
+    activeFilters = {
+        search: '',
+        status: '',
+        days: '',
+        exactDate: '',
+        dayOfMonth: null
+    };
+    
+    // Show all notifications
+    allNotifications.forEach(notification => {
+        notification.element.style.display = 'block';
+        notification.element.classList.add('fade-in');
+    });
+    
+    // Show all sections
+    const overdueSection = document.querySelector('.card .card-header .text-danger')?.closest('.card');
+    const upcomingSection = document.querySelector('.card .card-header .text-warning')?.closest('.card');
+    
+    if (overdueSection) overdueSection.style.display = 'block';
+    if (upcomingSection) upcomingSection.style.display = 'block';
+    
+    // Update displays
+    updateActiveFiltersDisplay();
+    document.getElementById('totalResults').textContent = allNotifications.length;
+    showEmptyState(false);
+    
+    // Close filter panel
+    document.getElementById('filterPanel').classList.remove('show');
+}
+
+function showEmptyState(show) {
+    let emptyState = document.getElementById('filterEmptyState');
+    
+    if (show && !emptyState) {
+        // Create empty state
+        emptyState = document.createElement('div');
+        emptyState.id = 'filterEmptyState';
+        emptyState.className = 'row mt-4';
+        emptyState.innerHTML = `
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body text-center py-5">
+                        <div class="mb-4">
+                            <i class="ri-search-line text-muted" style="font-size: 4rem;"></i>
+                        </div>
+                        <h5 class="text-muted mb-2">Hech narsa topilmadi</h5>
+                        <p class="text-muted">Qidiruv va filtr shartlariga mos bildirishnomalar mavjud emas.</p>
+                        <button class="btn btn-outline-primary" onclick="clearAllFilters()">
+                            <i class="ri-refresh-line me-1"></i>
+                            Filtrlarni tozalash
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Insert after the last section
+        const lastSection = document.querySelector('.app-body').lastElementChild;
+        lastSection.parentNode.insertBefore(emptyState, lastSection.nextSibling);
+    } else if (!show && emptyState) {
+        emptyState.remove();
+    }
+}
+
+function exportNotifications() {
+    // Get visible notifications
+    const visibleNotifications = allNotifications.filter(n => 
+        n.element.style.display !== 'none'
+    );
+    
+    if (visibleNotifications.length === 0) {
+        alert('Eksport qilish uchun bildirishnomalar mavjud emas');
+        return;
+    }
+    
+    // Create CSV content
+    let csvContent = "Shartnoma,Mijoz,Telefon,Holat,Kunlar,Yaratilgan_sana\n";
+    
+    visibleNotifications.forEach(notification => {
+        const status = notification.type === 'overdue' ? 'Muddati o\'tgan' : 'Yaqin muddat';
+        const daysText = notification.type === 'overdue' ? 
+            `${notification.days} kun kechikkan` : 
+            `${notification.days} kun qoldi`;
+            
+        csvContent += `"${notification.contractNumber}","${notification.clientName}","${notification.phone}","${status}","${daysText}","${notification.createdDate}"\n`;
+    });
+    
+    // Download CSV
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `bildirishnomalar_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+// Contract details and payment functions (reused from previous code)
+function showContractDetails(contractNumber, fullName, phone, passport, location, field, 
+                            initialPayment, totalPaid, totalRemaining, monthlyPayment, 
+                            nextUnpaid, remainingMonths, isInDebt, status, created) {
+    // Set values in the modal
+    document.getElementById('detail-contract-number').textContent = contractNumber;
+    document.getElementById('detail-full-name').textContent = fullName;
+    document.getElementById('detail-phone').textContent = phone;
+    document.getElementById('detail-passport').textContent = passport;
+    document.getElementById('detail-location').textContent = location;
+    document.getElementById('detail-field').textContent = field;
+    document.getElementById('detail-initial-payment').textContent = initialPayment;
+    document.getElementById('detail-total-paid').textContent = totalPaid;
+    document.getElementById('detail-total-remaining').textContent = totalRemaining;
+    document.getElementById('detail-monthly-payment').textContent = monthlyPayment;
+    document.getElementById('detail-next-unpaid').textContent = nextUnpaid;
+    document.getElementById('detail-remaining-months').textContent = remainingMonths;
+    
+    // Set debt status with appropriate badge
+    const debtStatusElement = document.getElementById('detail-debt-status');
+    if (isInDebt === 'True') {
+        debtStatusElement.innerHTML = '<span class="badge rounded-pill text-bg-danger">Qarzdor</span>';
+    } else {
+        debtStatusElement.innerHTML = '<span class="badge rounded-pill text-bg-success">Qarzdor emas</span>';
+    }
+    
+    // Set contract status with appropriate badge
+    const statusElement = document.getElementById('detail-status');
+    if (status === 'Rasmiylashtirilmoqda') {
+        statusElement.innerHTML = '<span class="badge rounded-pill text-bg-warning">Rasmiylashtirilmoqda</span>';
+    } else if (status === 'Rasmiylashtirilgan') {
+        statusElement.innerHTML = '<span class="badge rounded-pill text-bg-primary">Rasmiylashtirilgan</span>';
+    } else if (status === 'Tugallangan') {
+        statusElement.innerHTML = '<span class="badge rounded-pill text-bg-success">Tugallangan</span>';
+    } else {
+        statusElement.innerHTML = '<span class="badge rounded-pill text-bg-danger">Bekor qilingan</span>';
+    }
+    
+    document.getElementById('detail-created').textContent = created;
+    
+    // Show the modal
+    var detailsModal = new bootstrap.Modal(document.getElementById('contractDetailsModal'));
+    detailsModal.show();
+}
+
+function showDebtor(id, remainingAmount) {
+    // Qarzdorlik summasini ko'rsatish
+    document.getElementById('qarz_amount').textContent = new Intl.NumberFormat('ru-RU').format(remainingAmount) + ' so\'m';
+    
+    // Contract ID va total remaining ni o'rnatish
+    document.getElementById('contract-id').value = id;
+    document.getElementById('total-remaining').value = remainingAmount;
+    
+    // Reset error messages
+    document.getElementById('amountError').style.display = 'none';
+    document.getElementById('minAmountError').style.display = 'none';
+    
+    // Reset and set max value for amount input
+    const amountInput = document.getElementById('amount');
+    amountInput.value = '';
+    amountInput.setAttribute('max', remainingAmount);
+    
+    // Disable submit button initially
+    document.getElementById('paymentSubmitBtn').disabled = true;
+
+    // Modalni ochish
+    var modal = new bootstrap.Modal(document.getElementById('exampleModal'));
+    modal.show();
+}
+
+function validatePaymentAmount() {
+    const amount = parseFloat(document.getElementById('amount').value) || 0;
+    const maxAmount = parseFloat(document.getElementById('amount').getAttribute('max'));
+    const submitBtn = document.getElementById('paymentSubmitBtn');
+    
+    // Reset error messages
+    document.getElementById('amountError').style.display = 'none';
+    document.getElementById('minAmountError').style.display = 'none';
+    
+    let isValid = true;
+    
+    // Check if amount exceeds remaining balance
+    if (amount > maxAmount) {
+        document.getElementById('amountError').style.display = 'block';
+        isValid = false;
+    }
+    
+    // Check if amount is less than 1 soum
+    if (amount < 1) {
+        document.getElementById('minAmountError').style.display = 'block';
+        isValid = false;
+    }
+    
+    // Enable/disable submit button based on validation
+    submitBtn.disabled = !isValid || amount === 0;
+}
+
+function setupAmountInputFormatting() {
+    const displayInput = document.getElementById('amount_display');
+    const hiddenInput = document.getElementById('amount');
+    if (!displayInput || !hiddenInput) return;
+
+    displayInput.addEventListener('input', function(e) {
+        let value = displayInput.value.replace(/\D/g, ''); // faqat raqamlar
+        if (value.length > 1 && value.startsWith('0')) value = value.replace(/^0+/, ''); // boshidagi 0larni olib tashlash
+        hiddenInput.value = value;
+        displayInput.value = formatNumberWithSpaces(value);
+        validatePaymentAmount();
+    });
+
+    // Form submitda toza raqam yuboriladi
+    displayInput.form && displayInput.form.addEventListener('submit', function() {
+        let value = displayInput.value.replace(/\D/g, '');
+        hiddenInput.value = value;
+    });
+}
+
+function formatNumberWithSpaces(x) {
+    if (!x) return '';
+    return x.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+// Debounce function for search
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+}
+</script>
+{% endblock item %}

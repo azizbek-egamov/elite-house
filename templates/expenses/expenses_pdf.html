@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Chiqimlar hisoboti</title>
+    <style>
+        body {
+            font-family: DejaVu Sans, sans-serif;
+            line-height: 1.5;
+            margin: 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f5f5f5;
+        }
+        .total {
+            margin-top: 20px;
+            text-align: right;
+            font-weight: bold;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>Chiqimlar hisoboti</h2>
+        <p>Sana: {{ today|date:"d.m.Y H:i" }}</p>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Sana</th>
+                <th>Chiqim turi</th>
+                <th>Miqdori</th>
+                <th>To'lov turi</th>
+                <th>Izoh</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for expense in expenses %}
+            <tr>
+                <td>{{ expense.created|date:"d.m.Y H:i" }}</td>
+                <td>{{ expense.expense_type.name }}</td>
+                <td>{{ expense.amount|floatformat:2 }} so'm</td>
+                <td>{{ expense.payment_type }}</td>
+                <td>{{ expense.description|default:"-" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="total">
+        Jami: {{ total|floatformat:2 }} so'm
+    </div>
+
+    <div class="footer">
+        <p>Hisobot avtomatik tarzda yaratilgan</p>
+    </div>
+</body>
+</html> 

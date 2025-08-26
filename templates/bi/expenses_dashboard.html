@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Xarajatlar Statistikasi{% endblock %}
+
+{% block item %} {# Changed from block content to block item #}
+<div class="container-fluid mt-4">
+    <h2 class="mb-4">Xarajatlar Statistikasi</h2>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            Filtrlar
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{% url 'bi_expenses' %}">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="start_date" class="form-label">Boshlanish sanasi:</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" value="{{ start_date }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="end_date" class="form-label">Tugash sanasi:</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date" value="{{ end_date }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="city" class="form-label">Shahar:</label>
+                        <select class="form-select" id="city" name="city">
+                            <option value="">Barcha shaharlar</option>
+                            {% for city in all_cities %}
+                                <option value="{{ city.id }}" {% if city.id == selected_city_id %}selected{% endif %}>{{ city.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="building" class="form-label">Bino:</label>
+                        <select class="form-select" id="building" name="building">
+                            <option value="">Barcha binolar</option>
+                            {% for building in all_buildings %}
+                                <option value="{{ building.id }}" {% if building.id == selected_building_id %}selected{% endif %}>{{ building.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="expense_type" class="form-label">Xarajat turi:</label>
+                        <select class="form-select" id="expense_type" name="expense_type">
+                            <option value="">Barcha turlar</option>
+                            {% for type in all_expense_types %}
+                                <option value="{{ type.id }}" {% if type.id == selected_expense_type_id %}selected{% endif %}>{{ type.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">Filtrlash</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    Vaqt o'tishi bilan umumiy xarajatlar
+                </div>
+                <div class="card-body">
+                    <div id="expensesOverTimeChart" style="width: 100%; height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    Xarajat turlari bo'yicha
+                </div>
+                <div class="card-body">
+                    <div id="expensesByTypeChart" style="width: 100%; height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    Binolar bo'yicha xarajatlar
+                </div>
+                <div class="card-body">
+                    <div id="expensesByBuildingChart" style="width: 100%; height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+    // Chart 7: Total Expenses Over Time (Line Chart)
+    var expensesOverTimeChart = echarts.init(document.getElementById('expensesOverTimeChart'));
+    var expenseDates = {{ expense_dates|safe }};
+    var expenseAmounts = {{ expense_amounts|safe }};
+    expensesOverTimeChart.setOption({
+        title: { text: 'Vaqt o\'tishi bilan umumiy xarajatlar' },
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: expenseDates },
+        yAxis: { type: 'value', axisLabel: { formatter: '{value} UZS' } },
+        series: [{ name: 'Xarajatlar', type: 'line', data: expenseAmounts }]
+    });
+
+    // Chart 8: Expenses by Type (Pie Chart)
+    var expensesByTypeChart = echarts.init(document.getElementById('expensesByTypeChart'));
+    var expenseTypeNames = {{ expense_type_names|safe }};
+    var expenseTypeAmounts = {{ expense_type_amounts|safe }};
+    expensesByTypeChart.setOption({
+        title: { text: 'Xarajat turlari bo\'yicha', left: 'center' },
+        tooltip: { trigger: 'item', formatter: '{a} <br/>{b} : {c} ({d}%)' },
+        legend: { orient: 'vertical', left: 'left', data: expenseTypeNames },
+        series: [{
+            name: 'Xarajatlar',
+            type: 'pie',
+            radius: '55%',
+            center: ['50%', '60%'],
+            data: expenseTypeAmounts.map((value, index) => ({ value: value, name: expenseTypeNames[index] })),
+            emphasis: { itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.5)' } }
+        }]
+    });
+
+    // New Chart: Expenses by Building (Bar Chart)
+    var expensesByBuildingChart = echarts.init(document.getElementById('expensesByBuildingChart'));
+    var expenseBuildingNames = {{ expense_building_names|safe }};
+    var expenseBuildingAmounts = {{ expense_building_amounts|safe }};
+    expensesByBuildingChart.setOption({
+        title: { text: 'Binolar bo\'yicha xarajatlar' },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: '{b} <br/>{a}: {c} UZS' },
+        xAxis: { type: 'category', data: expenseBuildingNames, axisLabel: { rotate: 45, interval: 0 } },
+        yAxis: { type: 'value', axisLabel: { formatter: '{value} UZS' } },
+        series: [{ name: 'Xarajatlar', type: 'bar', data: expenseBuildingAmounts }]
+    });
+
+    // Handle chart resizing
+    window.addEventListener('resize', function() {
+        expensesOverTimeChart.resize();
+        expensesByTypeChart.resize();
+        expensesByBuildingChart.resize();
+    });
+</script>
+{% endblock %}
